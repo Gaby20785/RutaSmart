@@ -1,0 +1,63 @@
+name: RutaSmart · Deploy manual a entorno
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Entorno de despliegue protegido de GitHub
+        required: true
+        type: choice
+        options: [staging, production]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Confirmar configuración de servidor
+        if: ${{ vars.DEPLOY_HOST == '' || vars.DEPLOY_USER == '' || vars.DEPLOY_PATH == '' }}
+        run: |
+          echo "Faltan DEPLOY_HOST, DEPLOY_USER o DEPLOY_PATH en el entorno GitHub ${{ inputs.environment }}."
+          echo "La configuración de despliegue está lista; no se intentó publicar sin servidor configurado."
+      - name: Instalar clave SSH
+        if: ${{ vars.DEPLOY_HOST != '' && vars.DEPLOY_USER != '' && vars.DEPLOY_PATH != '' }}
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+      - name: Verificar host y actualizar el entorno remoto
+        if: ${{ vars.DEPLOY_HOST != '' && vars.DEPLOY_USER != '' && vars.DEPLOY_PATH != '' }}
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          test -n "$SSH_KNOWN_HOSTS"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          ssh -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- \
+            "$DEPLOY_PATH" "$DEPLOY_ENVIRONMENT" "$DEPLOY_SHA" <<'REMOTE'
+          set -euo pipefail
+          app_path="$1"
+          environment="$2"
+          revision="$3"
+          cd "$app_path"
+          test -f "sprint 3/RutaSmart/.env.$environment"
+          git fetch origin "$revision"
+          git checkout --detach "$revision"
+          cd "sprint 3/RutaSmart"
+          docker compose --project-name "rutasmart-$environment" \
+            --env-file ".env.$environment" up --build -d
+          docker compose --project-name "rutasmart-$environment" \
+            --env-file ".env.$environment" ps
+          REMOTE

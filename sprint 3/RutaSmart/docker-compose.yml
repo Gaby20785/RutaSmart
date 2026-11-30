@@ -1,0 +1,51 @@
+# Entorno completo: PostgreSQL + PostGIS, API (FastAPI) y frontend (React servido con nginx)
+# Uso: docker compose up --build   →   http://localhost:8080
+name: ${COMPOSE_PROJECT_NAME:-rutasmart}
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rutasmart}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rutasmart}
+      POSTGRES_DB: ${POSTGRES_DB:-rutasmart}
+    ports:
+      - "${DB_BIND:-127.0.0.1}:${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # -h 127.0.0.1: comprueba por TCP (el servidor temporal de inicialización solo usa socket)
+      test:
+        - CMD-SHELL
+        - pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-rutasmart} -d ${POSTGRES_DB:-rutasmart}
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: on-failure
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://rutasmart:rutasmart@db:5432/rutasmart}
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-cambiar-en-produccion}
+      CORS_ORIGINS: http://localhost:8080
+      GEOCODER: ${GEOCODER:-nominatim}
+      MAPBOX_ACCESS_TOKEN: ${MAPBOX_ACCESS_TOKEN:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-demo}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${API_BIND:-127.0.0.1}:${API_PORT:-8000}:8000"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_BIND:-127.0.0.1}:${FRONTEND_PORT:-8080}:80"
+
+volumes:
+  pgdata:

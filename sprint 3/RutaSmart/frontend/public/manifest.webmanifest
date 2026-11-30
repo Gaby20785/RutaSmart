@@ -1,0 +1,13 @@
+{
+  "name": "RutaSmart · App del repartidor",
+  "short_name": "RutaSmart",
+  "description": "Ruta diaria, check-in y evidencia de entrega.",
+  "lang": "es",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f4ef",
+  "theme_color": "#172b4d",
+  "icons": [
+    { "src": "/rutasmart-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
