@@ -1,24 +1,32 @@
-# Python
-__pycache__/
-*.pyc
-.venv/
-.pytest_cache/
-.ruff_cache/
-.coverage
-htmlcov/
-backend/*.db
-backend/.env
+# Local credentials and runtime configuration
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
 
-# Node
-node_modules/
-frontend/dist/
+# Development environments and generated dependencies
+**/.venv/
+**/venv/
+**/node_modules/
+**/dist/
+**/build/
 
-# Editor / SO
-.vscode/
-.idea/
+# Local databases, test caches, logs and temporary files
+*.db
+*.sqlite
+*.sqlite3
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.ruff_cache/
+**/.coverage
+**/.coverage.*
+**/.python-tmp/
+**/*.log
+**/*.err
+~$*
 .DS_Store
-Thumbs.db
 
-# Archivos de referencia (no se publican)
-*.pdf
-*.xlsx
+# Material del curso (no se publica)
+Rubrica_Gestion_Proyectos_TI.xlsx
+Gestión_Transversal_de_Proyectos_TI.pptx
