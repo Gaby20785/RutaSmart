@@ -1,0 +1,14 @@
+{
+  "samples": 500,
+  "expected": 500,
+  "lost": 0,
+  "p50_ms": 696.2,
+  "p95_ms": 1152.9,
+  "max_ms": 1307.1,
+  "mean_ms": 692.0,
+  "limit_ms": 5000,
+  "passed": true,
+  "drivers": 50,
+  "rounds": 10,
+  "interval_s": 3.0
+}
